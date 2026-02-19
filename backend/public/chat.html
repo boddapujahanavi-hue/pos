@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Private Chat + Notifications</title>
+    <style>
+      #chat-box {
+        border: 1px solid #ccc;
+        height: 250px;
+        width: 350px;
+        padding: 10px;
+        overflow-y: auto;
+        margin-bottom: 10px;
+      }
+
+      #notification-box {
+        border: 1px solid #fa0;
+        background: #fff7df;
+        padding: 10px;
+        width: 350px;
+        min-height: 50px;
+        margin-bottom: 20px;
+      }
+
+      .typing {
+        color: orange;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>WebSocket Chat + Notification Test</h2>
+
+    <!-- USER REGISTRATION -->
+    <label>Your User ID:</label>
+    <input id="myId" placeholder="1" />
+    <button onclick="registerUser()">Register</button>
+
+    <br /><br />
+
+    <!-- SENDING MESSAGE -->
+    <label>Send To User ID:</label>
+    <input id="toId" placeholder="2" />
+
+    <br /><br />
+
+    <!-- NOTIFICATION BOX -->
+    <h3>Notifications:</h3>
+    <div id="notification-box"></div>
+
+    <!-- CHAT BOX -->
+    <h3>Messages:</h3>
+    <div id="chat-box"></div>
+
+    <!-- TYPING STATUS -->
+    <p id="typingStatus" class="typing"></p>
+
+    <!-- MESSAGE SENDING -->
+    <input id="msg" placeholder="Type message..." oninput="notifyTyping()" onblur="stopTyping()" />
+    <button onclick="sendMsg()">Send Msg</button>
+
+    <br /><br />
+
+    <!-- SEND NOTIFICATION SECTION -->
+    <h3>Send Notification</h3>
+    <input id="notiTitle" placeholder="Title" />
+    <input id="notiMsg" placeholder="Message" />
+    <button onclick="sendNotification()">Send Notification</button>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <script>
+      const socket = io("http://localhost:1538");
+      let myUserId = null;
+
+      socket.on("connect", () => {
+        console.log("Connected:", socket.id);
+      });
+
+      // REGISTER USER
+      function registerUser() {
+        myUserId = Number(document.getElementById("myId").value);
+        socket.emit("register_user", myUserId);
+        addMessage("You registered as " + myUserId);
+      }
+
+      // SEND PRIVATE MESSAGE
+      function sendMsg() {
+        const msg = document.getElementById("msg").value;
+        const to = Number(document.getElementById("toId").value);
+
+        socket.emit("private_message", {
+          sender_id: myUserId,
+          receiver_id: to,
+          message: msg,
+        });
+
+        addMessage("You → " + to + ": " + msg);
+        document.getElementById("msg").value = "";
+      }
+
+      // RECEIVE PRIVATE MESSAGE
+      socket.on("receive_private_message", (data) => {
+        addMessage("From " + data.sender_id + ": " + data.message);
+      });
+
+      // TYPING INDICATOR
+      function notifyTyping() {
+        const to = Number(document.getElementById("toId").value);
+        socket.emit("typing", { from: myUserId, to });
+      }
+
+      function stopTyping() {
+        const to = Number(document.getElementById("toId").value);
+        socket.emit("stop_typing", { from: myUserId, to });
+      }
+
+      socket.on("typing", (userId) => {
+        document.getElementById("typingStatus").innerText = "User " + userId + " is typing...";
+      });
+
+      socket.on("stop_typing", () => {
+        document.getElementById("typingStatus").innerText = "";
+      });
+
+      // 📌 RECEIVE NOTIFICATION
+      socket.on("notification", (data) => {
+        const box = document.getElementById("notification-box");
+        box.innerHTML += `<p><strong>${data.title}</strong>: ${data.message}</p>`;
+      });
+
+      // 📌 SEND NOTIFICATION
+      function sendNotification() {
+        const to = Number(document.getElementById("toId").value);
+        const title = document.getElementById("notiTitle").value;
+        const message = document.getElementById("notiMsg").value;
+
+        socket.emit("send_notification", { to, title, message });
+
+        const box = document.getElementById("notification-box");
+        box.innerHTML += `<p>You sent: <strong>${title}</strong> - ${message}</p>`;
+      }
+
+      // ADD MESSAGE TO CHAT UI
+      function addMessage(text) {
+        const chatBox = document.getElementById("chat-box");
+        chatBox.innerHTML += `<p>${text}</p>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+    </script>
+  </body>
+</html>
