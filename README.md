@@ -56,3 +56,15 @@ posAdmin@123
 cashier=
 bcash@gmail.com
 Cash@1234
+
+
+aruna@admin.com
+Aruna@123
+
+git clone "url"
+
+git add .
+git commit -m "mesg"
+git push
+
+git pull

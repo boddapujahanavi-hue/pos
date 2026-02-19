@@ -153,7 +153,7 @@ function ManageBranchesPage() {
 
       // 👉 Map frontend formData to backend fields
       const payload = {
-        name: formData.username,
+        name: formData.name,
         email: formData.email,
         phone: formData.phone,
         address: formData.address,

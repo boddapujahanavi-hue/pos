@@ -160,7 +160,7 @@ export const updateBranches = (brand_id, data) =>
   api.put(`/branch/update-branch/${brand_id}`, data)
 
 export const createBranch = (data) =>
-  api.post('branch/create-branch', { data });
+  api.post('branch/create-branch', data);
 
 // brand management APIs
 export const createBrand = (data) =>
